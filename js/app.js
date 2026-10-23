@@ -267,7 +267,7 @@
         out.push(s);
         continue;
       }
-      if (/^[^\n。！？；;：:]{1,20}[：:]/.test(s)) {
+      if (/^(?:~~|~|[·•・●])/.test(s) || /^[^\n。！？；;：:]{1,20}[：:]/.test(s)) {
         out.push(s);
         continue;
       }
@@ -280,13 +280,58 @@
     return out.filter((x) => x !== "").join("\n");
   }
 
+  // 冒号前标题最长字数；过短会导致「其次是在这条流水线上…」这类标题识别失败
+  const HEADING_TITLE_MAX = 48;
+
   function structureLabelBlocks(text) {
+    const n = HEADING_TITLE_MAX;
     let t = healNewlines(text);
-    t = t.replace(/([。！？；;])\s*([^\n。！？；;：:]{1,18}[：:])/g, "$1\n$2");
+    t = t.replace(new RegExp(`([。！？；;])\\s*(~~[^\\n。！？；;：:]{1,${n}}[：:])`, "g"), "$1\n$2");
+    t = t.replace(new RegExp(`([。！？；;])\\s*(~[^\\n。！？；;：:]{1,${n}}[：:])`, "g"), "$1\n$2");
+    t = t.replace(new RegExp(`([。！？；;])\\s*([·•・●][^\\n。！？；;：:]{1,${n}}[：:])`, "g"), "$1\n$2");
+    t = t.replace(new RegExp(`([。！？；;])\\s*([^\\n。！？；;：:]{1,${n}}[：:])`, "g"), "$1\n$2");
     return t
       .split(/\n+/)
       .map((x) => x.trim())
       .filter(Boolean);
+  }
+
+  /**
+   * 一级：行首「短标题：」
+   * 二级：行首「~短标题：」（兼容旧的 ·）；显示时不出现 ~
+   * 三级：行首「~~短标题：」；显示时不出现 ~~
+   * hintLevel：换行继承的等级；无 ~ 标记时，按「短标题：」也可落在二/三级
+   */
+  function headingOf(text, hintLevel = 0) {
+    const t = String(text || "").replace(/\u00a0/g, " ").trim();
+    const n = HEADING_TITLE_MAX;
+    const h3 = t.match(new RegExp(`^~~\\s*([^\\n。！？；;：:~]{1,${n}}?)([：:])([\\s\\S]*)$`));
+    if (h3 && h3[1].trim()) {
+      return { level: 3, title: `${h3[1].trim()}${h3[2]}`, body: h3[3], prefixLen: 2 };
+    }
+    const h2 = t.match(new RegExp(`^(?:~|[·•・●])\\s*([^\\n。！？；;：:~]{1,${n}}?)([：:])([\\s\\S]*)$`));
+    if (h2 && h2[1].trim()) {
+      return { level: 2, title: `${h2[1].trim()}${h2[2]}`, body: h2[3], prefixLen: 1 };
+    }
+    const h1 = t.match(new RegExp(`^([^\\n。！？；;：:]{1,${n}}?)([：:])([\\s\\S]*)$`));
+    if (h1 && h1[1].trim() && !/^[~·•・●]/.test(h1[1])) {
+      const level = hintLevel === 2 || hintLevel === 3 ? hintLevel : 1;
+      return { level, title: `${h1[1].trim()}${h1[2]}`, body: h1[3], prefixLen: 0 };
+    }
+    return null;
+  }
+
+  function headingClassNames(level) {
+    if (level === 3) return { cls: "dim-sub3", paraCls: "dim-para is-sub is-sub3" };
+    if (level === 2) return { cls: "dim-sub", paraCls: "dim-para is-sub" };
+    return { cls: "dim-key", paraCls: "dim-para" };
+  }
+
+  function blockHintLevel(block) {
+    if (!block?.classList) return 0;
+    if (block.classList.contains("is-sub3") || block.querySelector?.("strong.dim-sub3")) return 3;
+    if (block.classList.contains("is-sub") || block.querySelector?.("strong.dim-sub")) return 2;
+    return 0;
   }
 
   function formatHighlights(text) {
@@ -310,12 +355,10 @@
     if (!paras.length) return "";
     return paras
       .map((para) => {
-        const m = para.match(/^([^\n。！？；;：:]{1,20})([：:])([\s\S]*)$/);
-        const body = m ? m[3] : para;
-        const head = m
-          ? `<strong class="dim-key">${escapeHtml(m[1] + m[2])}</strong>`
-          : "";
-        return `<p class="dim-para">${head}${formatHighlights(body)}</p>`;
+        const h = headingOf(para);
+        if (!h) return `<p class="dim-para">${formatHighlights(para)}</p>`;
+        const { cls, paraCls } = headingClassNames(h.level);
+        return `<p class="${paraCls}"><strong class="${cls}">${escapeHtml(h.title)}</strong>${formatHighlights(h.body)}</p>`;
       })
       .join("");
   }
@@ -338,6 +381,143 @@
     return dim?.preserveBreaks ? formatDetailHtmlPreserved(text) : formatDetailHtml(text);
   }
 
+  function caretTextOffset(root) {
+    const sel = window.getSelection();
+    if (!sel?.rangeCount || !sel.isCollapsed) return null;
+    const range = sel.getRangeAt(0);
+    if (!root.contains(range.startContainer)) return null;
+    const pre = range.cloneRange();
+    pre.selectNodeContents(root);
+    pre.setEnd(range.startContainer, range.startOffset);
+    return pre.toString().length;
+  }
+
+  function setCaretTextOffset(root, offset) {
+    const sel = window.getSelection();
+    if (!sel || offset == null) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let remain = offset;
+    let node = walker.nextNode();
+    while (node) {
+      if (remain <= node.nodeValue.length) {
+        const range = document.createRange();
+        range.setStart(node, remain);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        return;
+      }
+      remain -= node.nodeValue.length;
+      node = walker.nextNode();
+    }
+  }
+
+  let decoratingHeadings = false;
+  let headingCompose = false;
+
+  function decorateEditingHeadings(body) {
+    if (!body || decoratingHeadings || headingCompose) return;
+    const blocks = [...body.children].filter((el) => {
+      const tag = el.tagName;
+      return tag === "P" || tag === "DIV";
+    });
+    if (!blocks.length) return;
+    let offset = caretTextOffset(body);
+    let changed = false;
+    decoratingHeadings = true;
+    try {
+      for (const block of blocks) {
+        const visible = (block.textContent || "").replace(/\u00a0/g, " ");
+        const hint = blockHintLevel(block);
+        const raw = serializeNode(block).replace(/\u00a0/g, " ");
+        const h = headingOf(raw.trim(), hint);
+        const strong = [...block.children].find(
+          (el) =>
+            el.tagName === "STRONG" &&
+            (el.classList.contains("dim-key") ||
+              el.classList.contains("dim-sub") ||
+              el.classList.contains("dim-sub3"))
+        );
+        if (!h) {
+          const plain = visible.trim();
+          // 空段保留换行继承的缩进等级，方便继续写同级标题
+          if (!plain) {
+            if (hint >= 2) block.className = headingClassNames(hint).paraCls;
+            continue;
+          }
+          if (strong || hint) {
+            block.className = "dim-para";
+            // 用可见文本，避免把内部的 ~~ 标记露出来
+            block.innerHTML = formatHighlights(plain);
+            changed = true;
+          }
+          continue;
+        }
+        const { cls: wantCls, paraCls } = headingClassNames(h.level);
+        if (strong && strong.classList.contains(wantCls) && strong.textContent === h.title) {
+          block.className = paraCls;
+          continue;
+        }
+        // 输入标记 ~ / ~~ 只参与识别，显示时去掉；若光标在本段，同步扣掉前缀长度
+        const literalPrefix = !strong
+          ? (/^~~/.test(visible.trim()) ? 2 : /^[~·•・●]/.test(visible.trim()) ? 1 : 0)
+          : 0;
+        const anchor = window.getSelection()?.anchorNode;
+        const caretInBlock =
+          !!anchor && block.contains(anchor.nodeType === 1 ? anchor : anchor.parentElement);
+        if (literalPrefix && offset != null && caretInBlock) {
+          offset = Math.max(0, offset - literalPrefix);
+        }
+        block.className = paraCls;
+        block.innerHTML = `<strong class="${wantCls}">${escapeHtml(h.title)}</strong>${formatHighlights(h.body)}`;
+        changed = true;
+      }
+      if (changed) setCaretTextOffset(body, offset);
+    } finally {
+      decoratingHeadings = false;
+    }
+  }
+
+  /** 在标题段按 Enter：新起一段并继承当前二/三级，无需再敲 ~~ */
+  function insertHeadingParagraphAfterEnter(body) {
+    const sel = window.getSelection();
+    if (!sel?.rangeCount || !sel.isCollapsed) return false;
+    const node = sel.anchorNode;
+    const el = node?.nodeType === 1 ? node : node?.parentElement;
+    const block = el?.closest?.("p, div");
+    if (!block || !body.contains(block) || block === body) return false;
+
+    const level = blockHintLevel(block);
+    const range = sel.getRangeAt(0);
+    const after = range.cloneRange();
+    after.selectNodeContents(block);
+    after.setStart(range.endContainer, range.endOffset);
+    const fragment = after.extractContents();
+
+    const neu = document.createElement("p");
+    neu.className = level >= 2 ? headingClassNames(level).paraCls : "dim-para";
+    if (!String(fragment.textContent || "").trim()) {
+      neu.appendChild(document.createElement("br"));
+    } else {
+      neu.appendChild(fragment);
+    }
+    block.after(neu);
+
+    // 原段被掏空时补 br，避免段落塌掉
+    if (!String(block.textContent || "").trim() && !block.querySelector("strong")) {
+      block.innerHTML = "";
+      block.appendChild(document.createElement("br"));
+      if (level >= 2) block.className = headingClassNames(level).paraCls;
+    }
+
+    const nr = document.createRange();
+    nr.selectNodeContents(neu);
+    nr.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(nr);
+    return true;
+  }
+
   function serializeNode(node) {
     let out = "";
     node.childNodes.forEach((child) => {
@@ -355,6 +535,15 @@
         out += `⟦${child.textContent}⟧`;
         return;
       }
+      // 显示无前缀，落盘/再识别时按样式等级补回 ~ / ~~
+      if (tag === "STRONG" && child.classList?.contains("dim-sub3")) {
+        out += `~~${child.textContent}`;
+        return;
+      }
+      if (tag === "STRONG" && child.classList?.contains("dim-sub")) {
+        out += `~${child.textContent}`;
+        return;
+      }
       out += serializeNode(child);
     });
     return out;
@@ -362,6 +551,7 @@
 
   function serializeDimBody(body) {
     const blocks = [...body.children].filter((el) => {
+      if (el.classList?.contains("dim-edit-hint")) return false;
       const tag = el.tagName;
       return tag === "P" || tag === "DIV" || el.classList?.contains("dim-para");
     });
@@ -1175,10 +1365,22 @@
     }, 120);
   });
 
+  els.questionList.addEventListener("compositionstart", (e) => {
+    if (e.target.closest?.(".dim-body.is-editing")) headingCompose = true;
+  });
+  els.questionList.addEventListener("compositionend", (e) => {
+    if (!e.target.closest?.(".dim-body.is-editing")) return;
+    headingCompose = false;
+    const body = getEditingBody();
+    if (body) decorateEditingHeadings(body);
+  });
+
   els.questionList.addEventListener("input", (e) => {
     if (!state.editing) return;
     if (!e.target.closest?.(".dim-body.is-editing") && !e.target.closest?.(".dim-label.is-editing")) return;
     state.editing.dirty = true;
+    const body = e.target.closest?.(".dim-body.is-editing");
+    if (body && !headingCompose) decorateEditingHeadings(body);
   });
 
   els.questionList.addEventListener("paste", (e) => {
@@ -1191,7 +1393,7 @@
     document.execCommand("insertText", false, text);
   });
 
-  // Keep title as a single line
+  // Keep title as a single line; Enter in body splits paragraph and keeps heading level
   els.questionList.addEventListener("keydown", (e) => {
     const label = e.target.closest?.(".dim-label.is-editing");
     if (label && e.key === "Enter") {
@@ -1199,7 +1401,16 @@
       label.blur();
       return;
     }
-    if (!e.target.closest?.(".dim-body.is-editing") && !label) return;
+    const body = e.target.closest?.(".dim-body.is-editing");
+    if (!body && !label) return;
+    if (body && e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (insertHeadingParagraphAfterEnter(body)) {
+        if (state.editing) state.editing.dirty = true;
+        decorateEditingHeadings(body);
+      }
+      return;
+    }
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();

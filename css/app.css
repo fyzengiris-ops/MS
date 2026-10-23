@@ -764,15 +764,43 @@ body {
   padding-top: 6px;
   padding-bottom: 14px;
 }
+.dim-body.is-editing::before {
+  content: "一级：「短标题：」｜二级：行首加 ~｜三级：行首加 ~~（标记不显示）。同级换行会继承缩进，直接写「标题：」即可";
+  display: block;
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(18, 80, 50, 0.16);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
 .dim-para {
   margin: 0 0 0.9em;
 }
 .dim-para:last-child {
   margin-bottom: 0;
 }
+.dim-para.is-sub {
+  margin-left: 0.15em;
+  padding-left: 0.8em;
+  border-left: 2px solid rgba(255, 62, 181, 0.72);
+}
+.dim-para.is-sub3 {
+  margin-left: 0.15em;
+  padding-left: 1.6em;
+  border-left: none;
+}
 .dim-key {
   font-weight: 700;
   color: #d9480f;
+}
+.dim-sub {
+  font-weight: 700;
+  color: #ff3eb5;
+}
+.dim-sub3 {
+  font-weight: 700;
+  color: #c026ff;
 }
 .dim-hl {
   background: linear-gradient(180deg, rgba(255, 236, 150, 0.95), rgba(255, 220, 90, 1));

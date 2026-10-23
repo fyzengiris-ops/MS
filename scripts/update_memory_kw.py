@@ -86,6 +86,86 @@ by_id["Q23_46"]["memoryKeywords"] = [
     },
 ]
 
+by_id["Q23_61"]["memoryKeywords"] = [
+    {
+        "title": "是什么",
+        "points": [
+            {"text": "一条固定的流水线 + 几张登记表"},
+        ],
+    },
+    {
+        "title": "为什么",
+        "points": [
+            {
+                "text": "解决单独模型在复杂业务规则要求下+用户输入不规则的场景下，模型回复不符合预期的问题",
+            },
+        ],
+    },
+    {
+        "title": "怎么样",
+        "points": [
+            {"text": "总的概述"},
+            {"label": "AI答疑项目7步骤", "text": "收、拼、预、定、交、生、查"},
+        ],
+    },
+    {
+        "title": "产品视角",
+        "points": [
+            {"text": "输入有哪些类型"},
+            {"text": "期望什么输出结果"},
+            {"text": "要做哪些预处理"},
+            {"text": "插件"},
+            {"text": "登记位置"},
+        ],
+    },
+]
+
+by_id["Q17_60"]["memoryKeywords"] = [
+    {
+        "title": "总",
+        "points": [
+            {
+                "text": "某一个阶段的合理的经营决策，且会随市场环境、业务情况、员工能力变动而动态调整",
+            },
+        ],
+    },
+    {
+        "title": "公司经营角度",
+        "points": [
+            {"label": "降本增效", "text": "裁员、关闭晋升"},
+        ],
+    },
+    {
+        "title": "员工角度",
+        "points": [
+            {"text": "考虑外部市场和内部成长空间"},
+            {"label": "外部市场", "text": "有意愿，但不一定有能力"},
+            {"label": "内部成长", "text": "项目实践"},
+        ],
+    },
+    {
+        "title": "变量",
+        "points": [
+            {"text": "被留下来的员工谁会离职"},
+            {"text": "这个措施要持续多久"},
+        ],
+    },
+    {
+        "title": "我个人情况",
+        "points": [
+            {"label": "继续留下来的价值有多大", "text": "薪资、成长环境"},
+        ],
+    },
+    {
+        "title": "总结",
+        "points": [
+            {
+                "text": "机制和环境，加深了我离职的意愿，从长远考虑，也不影响这个阶段离职的意愿",
+            },
+        ],
+    },
+]
+
 by_id["Q22_45"]["memoryKeywords"] = [
     {
         "title": "日常的思考和复盘",
@@ -740,4 +820,4 @@ jp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="u
 (root / "data" / "questions.js").write_text(
     f"window.QUESTION_DATA = {payload};\n", encoding="utf-8"
 )
-print("updated keywords incl. Q09_22")
+print("updated keywords incl. Q23_61, Q17_60")
