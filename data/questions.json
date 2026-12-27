@@ -4,7 +4,7 @@
     "subtitle": "简历设问与回答｜本地复习版",
     "hint": "练习时先只看「回答维度」，卡住后再展开详细内容。",
     "source": "问题1.pdf",
-    "questionCount": 53
+    "questionCount": 54
   },
   "categories": [
     {
@@ -72,6 +72,12 @@
       "name": "行业相关",
       "qRange": "Q29",
       "order": 11
+    },
+    {
+      "id": "recruitment",
+      "name": "招聘选人认知",
+      "qRange": "Q30",
+      "order": 12
     }
   ],
   "items": [
@@ -2376,6 +2382,30 @@
         }
       ],
       "fullText": "①发家史，成立的时间，业务的变化，核心事件，公司产品体系\n②意向公司在整个行业中，属于什么样的生态位\n③意向公司所处的行业，行业格局是怎么样的",
+      "memoryKeywords": []
+    },
+    {
+      "id": "Q30_64",
+      "qid": "Q30",
+      "categoryId": "recruitment",
+      "title": "招聘时，企业基于什么标准选择候选人",
+      "shortTitle": "招聘时，企业基于什么标准选择候选人",
+      "tags": [],
+      "dimensions": [
+        {
+          "label": "岗位胜任力",
+          "summary": "岗位胜任力",
+          "detail": "候选人的过往经验足以非常优秀的胜任在招岗位的用人需求",
+          "preserveBreaks": true
+        },
+        {
+          "label": "价值创造潜力",
+          "summary": "价值创造潜力",
+          "detail": "候选人有极大可能能给公司创造更多的价值",
+          "preserveBreaks": true
+        }
+      ],
+      "fullText": "1、候选人的过往经验足以非常优秀的胜任在招岗位的用人需求；\n2、候选人有极大可能能给公司创造更多的价值；",
       "memoryKeywords": []
     }
   ]
