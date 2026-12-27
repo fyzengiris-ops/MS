@@ -4,7 +4,7 @@
     "subtitle": "简历设问与回答｜本地复习版",
     "hint": "练习时先只看「回答维度」，卡住后再展开详细内容。",
     "source": "问题1.pdf",
-    "questionCount": 52
+    "questionCount": 53
   },
   "categories": [
     {
@@ -66,6 +66,12 @@
       "name": "个人规划",
       "qRange": "Q17",
       "order": 10
+    },
+    {
+      "id": "industry",
+      "name": "行业相关",
+      "qRange": "Q29",
+      "order": 11
     }
   ],
   "items": [
@@ -2341,6 +2347,36 @@
           ]
         }
       ]
+    },
+    {
+      "id": "Q29_63",
+      "qid": "Q29",
+      "categoryId": "industry",
+      "title": "对意向公司的立体了解方式",
+      "shortTitle": "对意向公司的立体了解方式",
+      "tags": [],
+      "dimensions": [
+        {
+          "label": "公司发展历程与产品体系",
+          "summary": "公司发展历程与产品体系",
+          "detail": "发家史，成立的时间，业务的变化，核心事件，公司产品体系",
+          "preserveBreaks": true
+        },
+        {
+          "label": "公司的行业生态位",
+          "summary": "公司的行业生态位",
+          "detail": "意向公司在整个行业中，属于什么样的生态位",
+          "preserveBreaks": true
+        },
+        {
+          "label": "行业格局",
+          "summary": "行业格局",
+          "detail": "意向公司所处的行业，行业格局是怎么样的",
+          "preserveBreaks": true
+        }
+      ],
+      "fullText": "①发家史，成立的时间，业务的变化，核心事件，公司产品体系\n②意向公司在整个行业中，属于什么样的生态位\n③意向公司所处的行业，行业格局是怎么样的",
+      "memoryKeywords": []
     }
   ]
 }
